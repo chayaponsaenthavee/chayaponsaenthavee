@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<body>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raster Graphics Editor</title>
+    <style>
+        /* สไตล์ทั้งหมดคงสีสันตามที่คุณส่งมา */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #a4caff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #1f2937;
+        }
+
+        .app-container {
+            display: flex;
+            background: #f3f3f3;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+            gap: 24px;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 240px;
+        }
+
+        .section-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #9ca3af;
+            margin-bottom: 8px;
+        }
+
+        .tool-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .tool-btn {
+            background: #f0f7ff;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+        }
+
+        .tool-btn:hover {
+            background: #c7d9ff;
+        }
+
+        .slider-container {
+            background: #acffb4;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .brush-slider {
+            width: 100%;
+            cursor: pointer;
+            accent-color: #f397ff;
+        }
+
+        .color-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .picker-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .color-picker-custom {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 44px;
+            height: 36px;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .color-picker-custom::-webkit-color-swatch {
+            border: 1px solid #f7f7f7;
+            border-radius: 6px;
+        }
+
+        .color-swatches {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+        }
+
+        .swatch-btn {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 6px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        .swatch-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .canvas-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #a0cffe;
+            border: 2px dashed #a7c4ff;
+            border-radius: 12px;
+            padding: 12px;
+        }
+
+        #canvas {
+            background: #ebeaea;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
+            cursor: default;
+        }
+
+        .hotkey-info {
+            font-size: 11px;
+            color: #9ca3af;
+            text-align: center;
+            margin-top: 12px;
+        }
+
+        /* สไตล์พิเศษสำหรับปุ่ม Clear */
+        .clear-btn {
+            background: #fff5f5;
+            border: 1px solid #000000;
+        }
+
+        .clear-btn:hover {
+            background: #fa5f5f;
+        }
+    </style>
+</head>
+
+<body>
+    <div style="margin-bottom: 30px; font-family: sans-serif;">
+         <p><strong>ชื่อ-นามสกุล:</strong> นาย ชยพล แสนทวี</p>
+        <p><strong>รหัสนักศึกษา:</strong> 6721601095</p>
+        <p><strong>หมู่:</strong>700</p>
+        <p><strong>การศึกษา:</strong> นิสิตชั้นปีที่ 3 สาขาวิทยาการคอมพิวเตอร์ </p>
+        <p><strong>คณะ:</strong>ศิลปศาสตร์และวิทยาศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ วิทยาเขตกำแพงแสน</p>
+   
+        <div class="app-container">
+            <div class="sidebar">
+                <div>
+                    <div class="tool-group">
+                        <button id="pencilBtn" class="tool-btn" type="button" onclick="selectTool('pen')" title="Pen">
+                            <img src="https://png.pngtree.com/png-vector/20250612/ourmid/pngtree-cute-and-adorable-stationery-blue-pen-clipart-image-with-happy-smiling-png-image_16514875.png"
+                                alt="pen" width="24" height="24">
+                        </button>
+                        <button id="eraserBtn" class="tool-btn" type="button" onclick="selectTool('eraser')" title="Eraser">
+                            <img src="https://png.pngtree.com/png-clipart/20190517/original/pngtree-vector-eraser-icon-png-image_4152916.jpg"
+                                alt="eraser" width="24" height="24">
+                        </button>
+                        <button id="bucketBtn" class="tool-btn" type="button" onclick="selectTool('bucket')" title="Paint Bucket">
+                            🪣
+                        </button>
+                        <button id="lineBtn" class="tool-btn" type="button" onclick="selectTool('line')"
+                            title="Line">\</button>
+                        <button id="rectBtn" class="tool-btn" type="button" onclick="selectTool('rect')"
+                            title="Rectangle">▭</button>
+                        <button id="ellipseBtn" class="tool-btn" type="button" onclick="selectTool('ellipse')"
+                            title="Ellipse">◯</button>
+                        <button id="clearBtn" class="tool-btn clear-btn" type="button" onclick="clearCanvas()"
+                            title="Clear All">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+
+                <div class="slider-container">
+                    <div class="slider-header">
+                        <span>ขนาดหัวแปรง</span>
+                        <span id="brushSizeLabel">1</span>
+                    </div>
+                    <input id="brushSizeSlider" class="brush-slider" type="range" min="1" max="20" value="1"
+                        oninput="setBrushSizeFromSlider(this.value)" title="Brush size">
+                </div>
+
+                <div class="color-section">
+                    <div class="section-title">Colors</div>
+                    <div class="picker-wrapper">
+                        <input id="colorPicker" class="color-picker-custom" type="color" value="#000000"
+                            oninput="updateColorFromPicker(this.value)">
+                        <span style="font-size: 13px; font-weight: 500;">สีทั้งหมด</span>
+                    </div>
+                    <div class="color-swatches">
+                        <button class="swatch-btn" onclick="quickSelectColor('#000000')"
+                            style="background:#000000;"></button>
+                        <button class="swatch-btn" onclick="quickSelectColor('#ff2a2a')"
+                            style="background:#ff2a2a;"></button>
+                        <button class="swatch-btn" onclick="quickSelectColor('#2ecc71')"
+                            style="background:#2ecc71;"></button>
+                        <button class="swatch-btn" onclick="quickSelectColor('#3498db')"
+                            style="background:#3498db;"></button>
+                        <button class="swatch-btn" onclick="quickSelectColor('#f1c40f')"
+                            style="background:#f1c40f;"></button>
+                        <button class="swatch-btn" onclick="quickSelectColor('#9b59b6')"
+                            style="background:#9b59b6;"></button>
+                        <button class="swatch-btn" onclick="quickSelectColor('#e67e22')"
+                            style="background:#e67e22;"></button>
+                        <button class="swatch-btn" onclick="quickSelectColor('#1abc9c')"
+                            style="background:#1abc9c;"></button>
+                        <button class="swatch-btn" onclick="quickSelectColor('#7f8c8d')"
+                            style="background:#7f8c8d;"></button>
+                        <button class="swatch-btn" onclick="quickSelectColor('#ffffff')"
+                            style="background:#ffffff;"></button>
+                    </div>
+                </div>
+
+                <div class="hotkey-info">
+                    Key: P ดินสอ | E ยางลบ | B ถังสี | L เส้นตรง<br>R สี่เหลี่ยม | O วงรี | 1 สีแดง | 2 สีเขียว | 3 สีน้ำเงิน
+                </div>
+            </div>
+
+            <div class="canvas-area">
+                <canvas id="canvas" width="200" height="200"
+                    style="width:500px; height:500px; border:1px solid #000; image-rendering: pixelated;"></canvas>
+            </div>
+        </div>
+     </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const imageData = ctx.createImageData(canvas.width, canvas.height);
+        const data = imageData.data;
+
+        // ตัวแปรควบคุมสถานะ
+        let isDragging = false;
+        let currentTool = 'pen';
+        let previousMouseX = 0;
+        let previousMouseY = 0;
+        let brushSize = 1;
+        let r = 0, g = 0, b = 0;
+        let activeShapePreview = null;
+        let drawingStartX = null;
+        let drawingStartY = null;
+
+        function putPixel(x, y, r, g, b, a = 255) {
+            const index = (y * canvas.width + x) * 4;
+            data[index] = r;
+            data[index + 1] = g;
+            data[index + 2] = b;
+            data[index + 3] = a;
+        }
+
+        function getPixel(x, y) {
+            const index = (y * canvas.width + x) * 4;
+            return {
+                r: data[index],
+                g: data[index + 1],
+                b: data[index + 2],
+                a: data[index + 3]
+            };
+        }
+
+        function paintAt(x, y) {
+            const half = Math.floor(brushSize / 2);
+            for (let offsetX = -half; offsetX <= half; offsetX++) {
+                for (let offsetY = -half; offsetY <= half; offsetY++) {
+                    const px = x + offsetX;
+                    const py = y + offsetY;
+
+                    if (px < 0 || py < 0 || px >= canvas.width || py >= canvas.height) {
+                        continue;
+                    }
+
+                    if (currentTool === 'eraser') {
+                        putPixel(px, py, 255, 255, 255, 0);
+                    } else {
+                        putPixel(px, py, r, g, b, 255);
+                    }
+                }
+            }
+        }
+
+        // ฟังก์ชันเติมสีแบบกลุ่มพิกเซล (Flood Fill Algorithm)
+        function floodFill(startX, startY, targetR, targetG, targetB) {
+            const targetColor = getPixel(startX, startY);
+            
+            // ถ้าสีเริ่มต้นกับสีใหม่เป็นสีเดียวกันอยู่แล้ว ไม่ต้องคำนวณซ้ำเพื่อป้องกัน Loop ไม่สิ้นสุด
+            if (targetColor.r === targetR && targetColor.g === targetG && targetColor.b === targetB && targetColor.a === 255) {
+                return;
+            }
+
+            // ใช้ Queue จำลองโครงสร้าง Stack เพื่อความเร็วในการเติมสีพื้นที่กว้างๆ
+            const queue = [{x: startX, y: startY}];
+
+            while (queue.length > 0) {
+                const {x, y} = queue.shift();
+
+                if (x < 0 || x >= canvas.width || y < 0 || y >= canvas.height) continue;
+
+                const currentColor = getPixel(x, y);
+
+                // ตรวจสอบว่าพิกเซลปัจจุบันตรงกับสีต้นทางที่จะให้แทนที่หรือไม่
+                if (currentColor.r === targetColor.r && 
+                    currentColor.g === targetColor.g && 
+                    currentColor.b === targetColor.b && 
+                    currentColor.a === targetColor.a) {
+                    
+                    // เปลี่ยนสีจุดพิกเซล
+                    putPixel(x, y, targetR, targetG, targetB, 255);
+
+                    // ส่งพิกเซลรอบตัว 4 ทิศทางเข้าคิวตรวจสอบต่อ
+                    queue.push({x: x + 1, y: y});
+                    queue.push({x: x - 1, y: y});
+                    queue.push({x: x, y: y + 1});
+                    queue.push({x: x, y: y - 1});
+                }
+            }
+        }
+
+        function drawLine(x1, y1, x2, y2, drawFn = paintAt) {
+            const dx = Math.abs(x2 - x1);
+            const dy = Math.abs(y2 - y1);
+            if (dx > dy) {
+                const m = (y2 - y1) / (x2 - x1);
+                const c = y1 - m * x1;
+                for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
+                    const y = Math.round(m * x + c);
+                    drawFn(x, y);
+                }
+            } else {
+                const m = (x2 - x1) / (y2 - y1);
+                const c = x1 - m * y1;
+                for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
+                    const x = Math.round(m * y + c);
+                    drawFn(x, y);
+                }
+            }
+        }
+
+        function drawRectangle(x1, y1, x2, y2) {
+            const minX = Math.min(x1, x2);
+            const maxX = Math.max(x1, x2);
+            const minY = Math.min(y1, y2);
+            const maxY = Math.max(y1, y2);
+            drawLine(minX, minY, maxX, minY, paintAt);
+            drawLine(minX, maxY, maxX, maxY, paintAt);
+            drawLine(minX, minY, minX, maxY, paintAt);
+            drawLine(maxX, minY, maxX, maxY, paintAt);
+        }
+
+        function drawEllipse(x1, y1, x2, y2) {
+            const centerX = (x1 + x2) / 2;
+            const centerY = (y1 + y2) / 2;
+            const radiusX = Math.abs(x2 - x1) / 2;
+            const radiusY = Math.abs(y2 - y1) / 2;
+            if (radiusX <= 0 || radiusY <= 0) return;
+
+            const step = 0.02;
+            for (let angle = 0; angle <= Math.PI * 2 + step; angle += step) {
+                const x = Math.round(centerX + radiusX * Math.cos(angle));
+                const y = Math.round(centerY + radiusY * Math.sin(angle));
+                paintAt(x, y);
+            }
+        }
+
+        function drawEraserPreview(x, y) {
+            const half = Math.floor(brushSize / 2);
+            const startX = Math.max(0, x - half);
+            const startY = Math.max(0, y - half);
+            const endX = Math.min(canvas.width - 1, x + half);
+            const endY = Math.min(canvas.height - 1, y + half);
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(startX + 0.5, startY + 0.5, endX - startX, endY - startY);
+        }
+
+        function drawShapePreview(shape) {
+            if (!shape) return;
+            ctx.strokeStyle = `rgb(${r}, ${g}, ${b})`;
+            ctx.lineWidth = brushSize;
+            ctx.lineCap = 'square';
+
+            if (shape.type === 'line') {
+                ctx.beginPath();
+                ctx.moveTo(shape.startX, shape.startY);
+                ctx.lineTo(shape.endX, shape.endY);
+                ctx.stroke();
+            } else if (shape.type === 'rect') {
+                const minX = Math.min(shape.startX, shape.endX);
+                const minY = Math.min(shape.startY, shape.endY);
+                const width = Math.abs(shape.endX - shape.startX);
+                const height = Math.abs(shape.endY - shape.startY);
+                ctx.strokeRect(minX, minY, width, height);
+            } else if (shape.type === 'ellipse') {
+                const centerX = (shape.startX + shape.endX) / 2;
+                const centerY = (shape.startY + shape.endY) / 2;
+                const radiusX = Math.abs(shape.endX - shape.startX) / 2;
+                const radiusY = Math.abs(shape.endY - shape.startY) / 2;
+                ctx.beginPath();
+                ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        function renderCanvas(previewX = null, previewY = null, previewShape = null) {
+            ctx.putImageData(imageData, 0, 0);
+            if (currentTool === 'eraser' && previewX !== null && previewY !== null) {
+                drawEraserPreview(previewX, previewY);
+            } else if (previewShape) {
+                drawShapePreview(previewShape);
+            }
+        }
+
+        function setButtonActive(buttonId, active) {
+            const button = document.getElementById(buttonId);
+            if (!button) return;
+
+            if (active === true) {
+                button.style.background = '#d8eaff';
+                button.style.borderStyle = 'inset';
+                button.style.boxShadow = 'inset 0 0 0 2px #4a90e2';
+            } else {
+                button.style.background = '';
+                button.style.borderStyle = 'outset';
+                button.style.boxShadow = '';
+            }
+        }
+
+        function selectTool(tool) {
+            currentTool = tool;
+            setButtonActive('pencilBtn', tool === 'pen');
+            setButtonActive('eraserBtn', tool === 'eraser');
+            setButtonActive('bucketBtn', tool === 'bucket');
+            setButtonActive('lineBtn', tool === 'line');
+            setButtonActive('rectBtn', tool === 'rect');
+            setButtonActive('ellipseBtn', tool === 'ellipse');
+            renderCanvas();
+        }
+
+        function setBrushSizeFromSlider(value) {
+            brushSize = Number(value);
+            const label = document.getElementById('brushSizeLabel');
+            if (label) {
+                label.textContent = brushSize;
+            }
+            renderCanvas();
+        }
+
+        function toScaledMouseCoords(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            return {
+                x: Math.floor((clientX - rect.left) * scaleX),
+                y: Math.floor((clientY - rect.top) * scaleY)
+            };
+        }
+
+        /* ฟังก์ชันล้างหน้าจอทั้งหมด */
+        function clearCanvas() {
+            for (let i = 0; i < data.length; i++) {
+                data[i] = 0;
+            }
+            renderCanvas();
+        }
+
+        // Event Listeners สำหรับเมาส์
+        canvas.addEventListener('click', function (event) {
+            const coords = toScaledMouseCoords(event.clientX, event.clientY);
+            if (currentTool === 'bucket') {
+                floodFill(coords.x, coords.y, r, g, b);
+                renderCanvas();
+            } else if (currentTool === 'pen' || currentTool === 'eraser') {
+                paintAt(coords.x, coords.y);
+                renderCanvas(coords.x, coords.y);
+            }
+        });
+
+        canvas.addEventListener('mousedown', function (event) {
+            if (currentTool !== 'pen' && currentTool !== 'eraser' && currentTool !== 'line' && currentTool !== 'rect' && currentTool !== 'ellipse') return;
+            isDragging = true;
+            const coords = toScaledMouseCoords(event.clientX, event.clientY);
+            drawingStartX = coords.x;
+            drawingStartY = coords.y;
+            previousMouseX = coords.x;
+            previousMouseY = coords.y;
+            if (currentTool === 'pen' || currentTool === 'eraser') {
+                paintAt(coords.x, coords.y);
+            }
+            renderCanvas(coords.x, coords.y);
+        });
+
+        canvas.addEventListener('mouseup', function (event) {
+            if (currentTool !== 'pen' && currentTool !== 'eraser' && currentTool !== 'line' && currentTool !== 'rect' && currentTool !== 'ellipse') {
+                isDragging = false;
+                return;
+            }
+            isDragging = false;
+            const coords = toScaledMouseCoords(event.clientX, event.clientY);
+            if (currentTool === 'line') {
+                drawLine(drawingStartX, drawingStartY, coords.x, coords.y, paintAt);
+            } else if (currentTool === 'rect') {
+                drawRectangle(drawingStartX, drawingStartY, coords.x, coords.y);
+            } else if (currentTool === 'ellipse') {
+                drawEllipse(drawingStartX, drawingStartY, coords.x, coords.y);
+            } else if (currentTool === 'pen' || currentTool === 'eraser') {
+                paintAt(coords.x, coords.y);
+            }
+            renderCanvas(coords.x, coords.y);
+            activeShapePreview = null;
+            drawingStartX = null;
+            drawingStartY = null;
+        });
+
+        canvas.addEventListener('mousemove', function (event) {
+            const coords = toScaledMouseCoords(event.clientX, event.clientY);
+            if (isDragging && (currentTool === 'pen' || currentTool === 'eraser')) {
+                drawLine(previousMouseX, previousMouseY, coords.x, coords.y);
+            }
+            if (isDragging && currentTool === 'line') {
+                activeShapePreview = { type: 'line', startX: drawingStartX, startY: drawingStartY, endX: coords.x, endY: coords.y };
+            } else if (isDragging && currentTool === 'rect') {
+                activeShapePreview = { type: 'rect', startX: drawingStartX, startY: drawingStartY, endX: coords.x, endY: coords.y };
+            } else if (isDragging && currentTool === 'ellipse') {
+                activeShapePreview = { type: 'ellipse', startX: drawingStartX, startY: drawingStartY, endX: coords.x, endY: coords.y };
+            } else {
+                activeShapePreview = null;
+            }
+            renderCanvas(coords.x, coords.y, activeShapePreview);
+            previousMouseX = coords.x;
+            previousMouseY = coords.y;
+        });
+
+        window.addEventListener('mouseup', function () {
+            isDragging = false;
+        });
+
+        // จัดระเบียบการแกะโค้ดสี HEX -> RGB แบบปกติ
+        function hexToRgb(hex) {
+            hex = hex.replace('#', '');
+            const colorParts = hex.match(/.{1,2}/g);
+            return {
+                r: parseInt(colorParts[0], 16),
+                g: parseInt(colorParts[1], 16),
+                b: parseInt(colorParts[2], 16)
+            };
+        }
+        
+        function updateColorFromPicker(hexValue) {
+            const rgb = hexToRgb(hexValue);
+            if (rgb) {
+                r = rgb.r;
+                g = rgb.g;
+                b = rgb.b;
+            }
+        }
+
+        function quickSelectColor(hexValue) {
+            document.getElementById('colorPicker').value = hexValue;
+            updateColorFromPicker(hexValue);
+        }
+
+        // จัดการคีย์บอร์ดลัดให้แยกบล็อกอ่านง่าย
+        window.addEventListener('keydown', function (event) {
+            const key = event.key.toLowerCase();
+            if (key === 'e') {
+                selectTool('eraser');
+            } else if (key === 'p') {
+                selectTool('pen');
+            } else if (key === 'b') {
+                selectTool('bucket');
+            } else if (key === 'l') {
+                selectTool('line');
+            } else if (key === 'r') {
+                selectTool('rect');
+            } else if (key === 'o') {
+                selectTool('ellipse');
+            } else if (event.key === '1') {
+                quickSelectColor('#ff0000');
+            } else if (event.key === '2') {
+                quickSelectColor('#00ff00');
+            } else if (event.key === '3') {
+                quickSelectColor('#0000ff');
+            }
+        });
+
+        // เริ่มต้นระบบครั้งแรก
+        selectTool('pen');
+        setBrushSizeFromSlider(document.getElementById('brushSizeSlider').value);
+        renderCanvas();
+    </script>
+</body>
+
+</html>
