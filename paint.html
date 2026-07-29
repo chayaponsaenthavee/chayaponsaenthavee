@@ -6,7 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Raster Graphics Editor</title>
     <style>
-        /* สไตล์ทั้งหมดคงสีสันตามที่คุณส่งมา */
         * {
             box-sizing: border-box;
             margin: 0;
@@ -318,7 +317,7 @@
             }
         }
 
-        // ฟังก์ชันเติมสีแบบกลุ่มพิกเซล (Flood Fill Algorithm)
+        // ฟังก์ชันเติมสีแบบกลุ่มพิกเซล 
         function floodFill(startX, startY, targetR, targetG, targetB) {
             const targetColor = getPixel(startX, startY);
             
@@ -573,7 +572,7 @@
             isDragging = false;
         });
 
-        // จัดระเบียบการแกะโค้ดสี HEX -> RGB แบบปกติ
+        // จัดระเบียบการแกะโค้ดสี HEX -> RGB 
         function hexToRgb(hex) {
             hex = hex.replace('#', '');
             const colorParts = hex.match(/.{1,2}/g);
